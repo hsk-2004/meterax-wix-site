@@ -30,18 +30,66 @@ IMG = {
 }
 PHONE, PHONE_TEL = "+91 95976 32911", "+919597632911"
 EMAIL = "meteraxenergymeasurement@gmail.com"
-NAV = [("index.html", "Home"), ("about.html", "About"), ("brands.html", "Our Brands"),
-       ("products.html", "Products"), ("shop.html", "Shop"), ("industries.html", "Industries"),
-       ("services.html", "Services"), ("contact.html", "Contact")]
 
 
 import time
 VER = str(int(time.time()))
 
+METERAX_CFG = """<script>window.METERAX={"wa":"919597632911","email":"meteraxenergymeasurement@gmail.com","defaultText":"Hello Meterax, I'd like to enquire about your products."};</script>"""
+
+def chrome_top(file):
+    t = open(os.path.join(SRC, "_chrome_top.html")).read()
+    # mark the current page in the header nav and the phone drawer
+    return t.replace(f'<a href="/{file}">', f'<a href="/{file}" aria-current="page">')
+
+def chrome_bottom():
+    return open(os.path.join(SRC, "_chrome_bottom.html")).read()
+
+def scope_css(css, scope=".mx"):
+    """Prefix every selector with `scope` so the home page's header/footer styles
+    apply only inside .mx wrappers. :root/html/body map to the scope itself."""
+    import re as _re
+    css = _re.sub(r"/\*.*?\*/", "", css, flags=_re.S)
+    out, i, n = [], 0, len(css)
+    def prefix(sel):
+        parts = []
+        for x in sel.split(","):
+            x = x.strip()
+            if not x: continue
+            x2 = _re.sub(r"^(:root|html|body)\b", scope, x)
+            if x2 == x:
+                x2 = f"{scope} {x}"
+            parts.append(x2)
+        return ",".join(parts)
+    while i < n:
+        j = css.find("{", i)
+        if j < 0: break
+        head = css[i:j].strip()
+        # find matching close brace
+        depth, k = 1, j + 1
+        while k < n and depth:
+            if css[k] == "{": depth += 1
+            elif css[k] == "}": depth -= 1
+            k += 1
+        block = css[j+1:k-1]
+        if head.startswith("@media") or head.startswith("@supports"):
+            out.append(head + "{" + scope_css(block, scope) + "}")
+        elif head.startswith("@"):
+            out.append(head + "{" + block + "}")   # keyframes, font-face: untouched
+        else:
+            out.append(prefix(head) + "{" + block + "}")
+        i = k
+    return "\n".join(out)
+
+def build_chrome_css():
+    srcs = ["tokens.css", "base.css", "components.css"]
+    css = "\n".join(open(os.path.join(SRC, "assets", "css", f)).read() for f in srcs)
+    extra = open(os.path.join(SRC, "_chrome_extra.css")).read()
+    with open(os.path.join(DIST, "assets", "css", "chrome.css"), "w") as fh:
+        fh.write("/* generated: home-page header/footer styles scoped to .mx */\n" + scope_css(css) + "\n" + extra)
+
 def layout(file, title, desc, body, scripts=(), image="hero"):
-    act = ' class="active"'
-    nav = "".join(f'<a href="/{f}"{act if f == file else ""}>{n}</a>' for f, n in NAV)
-    js = "".join(f'<script type="module" src="/js/{s}"></script>' for s in ("site.js",) + tuple(scripts))
+    js = METERAX_CFG + '<script defer src="/assets/js/ui.js?v=' + VER + '"></script>' + "".join(f'<script type="module" src="/js/{s}"></script>' for s in ("site.js",) + tuple(scripts))
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -56,32 +104,16 @@ def layout(file, title, desc, body, scripts=(), image="hero"):
 <link rel="icon" href="{IMG['logo']}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css?v={VER}">
+<link rel="stylesheet" href="/assets/css/chrome.css?v={VER}">
 </head>
-<body>
-<header class="site-header"><div class="wrap">
-  <a class="brand" href="/index.html"><img src="{IMG['logo']}" alt="Meterax logo"><span>METERAX<small>MEASUREMENT &amp; ENERGY INTERNATIONAL</small></span></a>
-  <nav class="nav" aria-label="Main">{nav}</nav>
-  <div class="head-actions">
-    <a class="btn btn-primary" href="/contact.html">Get a quote</a>
-    <button class="cart-btn" type="button" aria-label="Open cart">Cart <span class="cart-count"></span></button>
-    <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false">☰</button>
-  </div>
-</div></header>
+<body class="mx-page">
+<div class="mx">{chrome_top(file)}</div>
 <main>
 {body}
 </main>
-<footer class="site-footer"><div class="wrap">
-  <div class="foot-grid">
-    <div><h4>Meterax Measurement and Energy International</h4>
-      <p>Precision measurement, control and automation for India's energy and process industries, in partnership with Oval Corporation and Alfons Haar.</p>
-      <div class="badges"><span>OIML</span><span>ATEX</span><span>PESO</span></div></div>
-    <div><h4>Company</h4><ul><li><a href="/about.html">About us</a></li><li><a href="/brands.html">Our brands</a></li><li><a href="/industries.html">Industries</a></li><li><a href="/services.html">Services</a></li></ul></div>
-    <div><h4>Products</h4><ul><li><a href="/products.html">Product catalogue</a></li><li><a href="/shop.html">Shop all</a></li><li><a href="/shop.html?category=flow-meters">Flow meters</a></li><li><a href="/shop.html?category=tank-management">Tank management</a></li><li><a href="/shop.html?category=transfer-systems">Transfer systems</a></li></ul></div>
-    <div><h4>Contact</h4><ul><li>Vadodara, Gujarat, India</li><li><a href="tel:{PHONE_TEL}">{PHONE}</a></li><li><a href="mailto:{EMAIL}">{EMAIL}</a></li></ul></div>
-  </div>
-  <div class="foot-bottom"><span>© 2026 Meterax Measurement and Energy International. All rights reserved.</span><span>Precision Measurement · Control · Automation</span></div>
-</div></footer>
+<div class="mx">{chrome_bottom()}</div>
 {js}
 </body>
 </html>
@@ -99,47 +131,6 @@ CTA = """<section class="section"><div class="wrap"><div class="cta-band">
 </div></div></section>"""
 
 PAGES = {}
-
-PAGES["index.html"] = ("Meterax | Precision Flow Measurement & Fuel Transfer Systems, India",
-"Meterax brings Oval Corporation flowmeters and Alfons Haar fuel-transfer systems to Indian industry, with local installation, calibration and support.",
-f"""<section class="hero"><div class="hero-bg" style="background-image:url('{IMG['hero']}')"></div>
-<div class="wrap"><span class="eyebrow">Precision measurement · Control · Automation</span>
-<h1>Global measurement technology, engineered for Indian industry</h1>
-<p class="lead">Meterax partners with Oval Corporation and Alfons Haar to deliver ultra-precise flow metering, tank management and fuel-transfer systems, backed by on-the-ground engineering support across India.</p>
-<div class="hero-actions"><a class="btn btn-primary" href="/shop.html">Explore products</a><a class="btn btn-light" href="/about.html">Learn more about us</a></div>
-<div class="stats"><div><b>75+</b><span>years of partner engineering</span></div><div><b>100+</b><span>years of collective team experience</span></div><div><b>Pan-India</b><span>service coverage</span></div></div>
-</div></section>
-
-<section class="section"><div class="wrap">
-<span class="eyebrow">Global partners</span><h2>Two world leaders. One local partner.</h2>
-<div class="grid g2" style="margin-top:32px">
-<div class="card partner"><div class="partner-logo"><img src="{IMG['alfons']}" alt="Alfons Haar logo"></div><div><span class="num">01</span><h3>Alfons Haar</h3><p class="desc">A global leader in fuel and liquefied-gas transfer systems. With over 75 years of precision engineering, Alfons Haar provides advanced pumping, dispensing and tank-management equipment for aviation and industrial applications.</p></div></div>
-<div class="card partner"><div class="partner-logo"><img src="{IMG['oval']}" alt="Oval Corporation logo"></div><div><span class="num">02</span><h3>OVAL Corporation</h3><p class="desc">A Japanese maker of flowmeters and fluid measurement equipment, known for PD, Coriolis, Vortex, Ultrasonic, turbine and thermal mass meters.</p></div></div>
-</div></div></section>
-
-<section class="section soft"><div class="wrap">
-<span class="eyebrow">Why Meterax</span><h2>Why choose our solutions?</h2>
-<div class="grid g3" style="margin-top:32px">
-<div class="card"><div class="icon-dot">◎</div><h3>Precision accuracy</h3><p class="desc">Ultra-precise metering ensuring zero-loss transfer for critical fuels and chemicals.</p></div>
-<div class="card"><div class="icon-dot">⛭</div><h3>Rugged durability</h3><p class="desc">Wherever the application calls for a rugged, mechanical PD meter (fuel and chemical dispensing, boiler feedwater, tank management) Oval flowmeters thrive.</p></div>
-<div class="card"><div class="icon-dot">✓</div><h3>Local compliance</h3><p class="desc">Meets Indian metrology and energy safety norms.</p><div class="badges"><span>OIML</span><span>ATEX</span><span>PESO</span></div></div>
-</div></div></section>
-
-<section class="section"><div class="wrap">
-<div class="shop-bar"><div><span class="eyebrow">Featured products</span><h2 style="margin:0">From our catalogue</h2></div><a class="btn btn-outline" href="/shop.html">View all products</a></div>
-<div class="products" id="featured"><div class="state" style="grid-column:1/-1">Loading products…</div></div>
-</div></section>
-
-<section class="section dark"><div class="wrap">
-<span class="eyebrow" style="color:#8fdc95">Industries serving</span><h2>Built for demanding environments</h2>
-<div class="grid g3" style="margin-top:32px">
-<div><h3>Marketing terminals</h3><p class="lead" style="font-size:1rem">Precision metering for upstream extraction and downstream refining across India's major energy hubs, ensuring loss-prevention and fiscal accuracy.</p></div>
-<div><h3>Pipelines</h3><p class="lead" style="font-size:1rem">Advanced flow control and filtration systems for airport hydrant dispensers and refuellers, meeting stringent international safety standards.</p></div>
-<div><h3>Petrochemical</h3><p class="lead" style="font-size:1rem">Corrosion-resistant measurement technologies for delicate pharmaceutical batches and aggressive chemical processing environments.</p></div>
-</div>
-<ul class="tags" style="margin-top:28px"><li>Oil and gas</li><li>Process technology</li><li>Aviation fuelling</li><li>LPG &amp; cryogenics</li></ul>
-</div></section>
-{CTA}""", ["home.js"], "hero")
 
 PAGES["about.html"] = ("About Meterax | Measurement & Energy Solutions in India",
 "Meterax bridges high-end international measurement technology with the operational needs of India's manufacturing and energy sectors.",
@@ -256,9 +247,32 @@ def main():
     if os.path.exists(DIST):
         shutil.rmtree(DIST)
     shutil.copytree(SRC, DIST)
+    # cache-bust the home page's own css/js so browsers never run stale motion code
+    import re as _re
+    ip = os.path.join(DIST, "index.html")
+    h = open(ip).read()
+    h = _re.sub(r'((?:href|src)="/assets/(?:css|js)/[^"?]+)(\?v=[^"]*)?"', lambda m: m.group(1) + "?v=" + VER + '"', h)
+    open(ip, "w").write(h)
+    build_chrome_css()
+    hp = os.path.join(DIST, "index.html")
+    h = open(hp).read()
+    h = h.replace("<!--CHROME_TOP-->", '<div class="mx">' + chrome_top("index.html") + "</div>").replace("<!--CHROME_BOTTOM-->", '<div class="mx">' + chrome_bottom() + "</div>")
+    h = h.replace('</head>', '<link rel="stylesheet" href="/assets/css/chrome.css?v=' + VER + '">\n</head>', 1)
+    open(hp, "w").write(h)
+    for junk in ("_chrome_top.html", "_chrome_bottom.html", "_chrome_extra.css"):
+        os.remove(os.path.join(DIST, junk))
     for f, (title, desc, body, scripts, img) in PAGES.items():
         with open(os.path.join(DIST, f), "w") as fh:
             fh.write(layout(f, title, desc, body, tuple(scripts), img))
+    # cache-bust our own page scripts everywhere they are referenced (script tags and imports alike,
+    # so each module keeps one URL and runs once)
+    import re as _re, glob as _glob
+    targets = _glob.glob(os.path.join(DIST, "*.html")) + _glob.glob(os.path.join(DIST, "js", "*.js")) + [os.path.join(DIST, "assets", "js", "wix-feat.js")]
+    for t in targets:
+        txt = open(t).read()
+        txt2 = _re.sub(r'(["\'])(/js/[a-z-]+\.js)(\?v=[0-9]+)?\1', lambda m: m.group(1) + m.group(2) + "?v=" + VER + m.group(1), txt)
+        if txt2 != txt:
+            open(t, "w").write(txt2)
     print("built", len(PAGES), "pages")
 
 

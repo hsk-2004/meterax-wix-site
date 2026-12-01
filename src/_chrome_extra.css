@@ -1,0 +1,53 @@
+/* ===== additions to the shared header/footer (not scoped: own class names) ===== */
+
+/* the header is fixed, so inner pages start below it (the home hero handles this itself) */
+.mx-page>main{padding-top:4.5rem}
+@media (max-width:640px){.mx-page>main{padding-top:3.75rem}}
+
+/* the .mx wrappers must not create a box that breaks the fixed header or footer */
+.mx{display:contents}
+
+/* cart button in the header */
+.mx .cart-btn{display:inline-flex;align-items:center;gap:.4rem;margin-left:.5rem;padding:.45rem .85rem;min-height:2.5rem;border:1px solid var(--hairline-strong);border-radius:var(--radius);background:transparent;color:var(--ink);font:500 .875rem/1 var(--font-sans);cursor:pointer;transition:border-color var(--dur-quick) var(--ease),color var(--dur-quick) var(--ease)}
+.mx .cart-btn:hover{border-color:var(--accent);color:var(--accent)}
+.mx .cart-count{background:var(--accent);color:#070b3b;border-radius:62rem;font:600 .6875rem/1 var(--font-sans);padding:.2rem .45rem;min-width:1.25rem;text-align:center}
+.mx .cart-count:empty{display:none}
+@media (max-width:640px){.mx .cart-btn{padding:.35rem .6rem;min-height:2.25rem;font-size:.8125rem}}
+
+/* cart drawer */
+.cart-backdrop{position:fixed;inset:0;background:rgba(4,6,40,.6);z-index:200}
+.cart-backdrop[hidden]{display:none}
+.cart-drawer{position:fixed;top:0;right:0;bottom:0;width:min(26rem,100%);background:#162192;color:#fff;z-index:201;display:flex;flex-direction:column;box-shadow:-.6rem 0 2.5rem rgba(0,0,0,.35);font-family:"Roboto",system-ui,sans-serif}
+.cart-head{display:flex;justify-content:space-between;align-items:center;padding:1.25rem 1.5rem;border-bottom:1px solid rgba(255,255,255,.16)}
+.cart-head h3{margin:0;font-size:1.125rem;font-weight:500;color:#fff}
+.cart-x{background:none;border:0;color:#fff;font-size:1.6rem;line-height:1;cursor:pointer}
+.cart-lines{flex:1;overflow:auto;padding:.75rem 1.5rem}
+.cart-line{display:grid;grid-template-columns:4rem 1fr auto;gap:.75rem;padding:.875rem 0;border-bottom:1px solid rgba(255,255,255,.16);align-items:start}
+.cart-line img{width:4rem;height:4rem;object-fit:cover;border-radius:.25rem;background:#0b1160}
+.cart-nm{font-weight:500;font-size:.9rem}
+.cart-mini{display:flex;gap:.5rem;align-items:center;margin-top:.375rem}
+.cart-mini button{border:1px solid rgba(255,255,255,.32);background:#0b1160;color:#fff;border-radius:.25rem;width:1.625rem;height:1.625rem;cursor:pointer}
+.cart-mini button:disabled{opacity:.4;cursor:not-allowed}
+.cart-rm{background:none;border:0;color:#aeb8ee;font-size:.8rem;cursor:pointer;text-decoration:underline;padding:0;margin-top:.375rem}
+.cart-foot{padding:1.25rem 1.5rem;border-top:1px solid rgba(255,255,255,.16)}
+.cart-tot{display:flex;justify-content:space-between;font-weight:600;margin-bottom:.375rem}
+.cart-foot .note{font-size:.85rem;color:#aeb8ee;margin:0}
+.cart-foot .btn,.cart-foot a{display:flex;width:100%;justify-content:center;align-items:center;margin-top:.75rem;min-height:3rem;border-radius:.125rem;font:500 .95rem "Roboto",sans-serif;text-decoration:none;cursor:pointer}
+.cart-foot .btn-primary{background:#6cc04a;color:#070b3b;border:0}
+.cart-foot .btn-primary:hover{background:#8ad66a}
+.cart-foot .btn-outline{border:1px solid rgba(255,255,255,.32);color:#fff;background:transparent}
+.cart-drawer .err{color:#ff9a8a;font-size:.9rem}
+.cart-drawer .note{color:#aeb8ee}
+.cart-drawer .price{font-weight:600;color:#fff}
+
+/* header layout: logo left, nav centred, quote + cart grouped right (no stretched gaps) */
+.mx .header__in{justify-content:flex-start;gap:.75rem}
+.mx .header__in .nav{margin-inline:auto}
+.mx .header__in .cart-btn{margin-left:0}
+@media (max-width:1079px){.mx .header__in .cart-btn{margin-left:auto}}
+@media (max-width:640px){.mx{--gutter:1.125rem}}
+
+/* real Meterax logo in the navbar (white tile, cropped to the mark + wordmark) */
+.mx .header .brand__logo{height:3.25rem;width:3.25rem;flex:none;object-fit:cover;object-position:center 32%;background:#fff;border-radius:.375rem;display:block}
+@media (max-width:640px){.mx .header .brand__logo{height:2.625rem;width:2.625rem}}
+.mx .footer .brand__logo{height:3.75rem;width:3.75rem;flex:none;object-fit:cover;object-position:center 32%;background:#fff;border-radius:.375rem;display:block}

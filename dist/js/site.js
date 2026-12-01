@@ -6,25 +6,17 @@ export function esc(s) {
   return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-// mobile menu
-var menuBtn = document.querySelector(".menu-btn");
-var nav = document.querySelector(".nav");
-if (menuBtn) menuBtn.addEventListener("click", function () {
-  var open = nav.classList.toggle("open");
-  menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
-});
-
 // cart drawer
 var drawerHost = document.createElement("div");
 drawerHost.innerHTML =
-  '<div class="backdrop" hidden><aside class="drawer" role="dialog" aria-modal="true" aria-label="Your cart" tabindex="-1">' +
-  '<header><h3>Your cart</h3><button class="x" type="button" aria-label="Close cart">×</button></header>' +
-  '<div class="lines"></div><footer></footer></aside></div>';
+  '<div class="cart-backdrop" hidden><aside class="cart-drawer" role="dialog" aria-modal="true" aria-label="Your cart" tabindex="-1">' +
+  '<header class="cart-head"><h3>Your cart</h3><button class="cart-x" type="button" aria-label="Close cart">×</button></header>' +
+  '<div class="cart-lines"></div><footer class="cart-foot"></footer></aside></div>';
 document.body.appendChild(drawerHost);
-var backdrop = drawerHost.querySelector(".backdrop");
-var drawer = drawerHost.querySelector(".drawer");
-var linesEl = drawerHost.querySelector(".lines");
-var footEl = drawerHost.querySelector("footer");
+var backdrop = drawerHost.querySelector(".cart-backdrop");
+var drawer = drawerHost.querySelector(".cart-drawer");
+var linesEl = drawerHost.querySelector(".cart-lines");
+var footEl = drawerHost.querySelector(".cart-foot");
 var lastFocus = null;
 var wasOpen = false;
 
@@ -32,7 +24,7 @@ document.querySelectorAll(".cart-btn").forEach(function (b) {
   b.addEventListener("click", function () { setCartOpen(true); });
 });
 backdrop.addEventListener("click", function (e) {
-  if (e.target === backdrop || e.target.closest(".x")) setCartOpen(false);
+  if (e.target === backdrop || e.target.closest(".cart-x")) setCartOpen(false);
 });
 document.addEventListener("keydown", function (e) {
   if (e.key === "Escape" && getCartState().open) setCartOpen(false);
@@ -50,7 +42,7 @@ subscribeCart(function (s) {
   document.querySelectorAll(".cart-count").forEach(function (el) { el.textContent = n ? String(n) : ""; });
 
   backdrop.hidden = !s.open;
-  document.body.classList.toggle("locked", !!s.open);
+  document.documentElement.style.overflow = s.open ? "hidden" : "";
   if (s.open && !wasOpen) { lastFocus = document.activeElement; drawer.focus(); }
   if (!s.open && wasOpen && lastFocus) lastFocus.focus();
   wasOpen = !!s.open;
@@ -64,19 +56,19 @@ subscribeCart(function (s) {
   }
   linesEl.innerHTML = c.lines.map(function (l) {
     var max = l.availableQuantity;
-    return '<div class="line">' +
+    return '<div class="cart-line">' +
       (l.imageUrl ? '<img src="' + esc(l.imageUrl) + '" alt="">' : '<div></div>') +
-      '<div><div class="nm">' + esc(l.productName) + "</div>" +
+      '<div><div class="cart-nm">' + esc(l.productName) + "</div>" +
       (l.descriptionLines || []).map(function (d) { return '<div class="note">' + esc(d) + "</div>"; }).join("") +
       (l.status && l.status !== "IN_STOCK" ? '<div class="err">This item is currently unavailable.</div>' : "") +
-      '<div class="mini"><button type="button" aria-label="Decrease" data-line="' + esc(l.lineItemId) + '" data-qty="' + (l.quantity - 1) + '"' + (l.quantity <= 1 ? " disabled" : dis) + ">−</button>" +
+      '<div class="cart-mini"><button type="button" aria-label="Decrease" data-line="' + esc(l.lineItemId) + '" data-qty="' + (l.quantity - 1) + '"' + (l.quantity <= 1 ? " disabled" : dis) + ">−</button>" +
       "<span>" + l.quantity + "</span>" +
       '<button type="button" aria-label="Increase" data-line="' + esc(l.lineItemId) + '" data-qty="' + (l.quantity + 1) + '"' + (max != null && l.quantity >= max ? " disabled" : dis) + ">+</button></div>" +
-      '<button type="button" class="rm" data-remove="' + esc(l.lineItemId) + '"' + dis + ">Remove</button></div>" +
+      '<button type="button" class="cart-rm" data-remove="' + esc(l.lineItemId) + '"' + dis + ">Remove</button></div>" +
       '<div class="price">' + esc(l.linePrice) + "</div></div>";
   }).join("") + (s.error ? '<p class="err">' + esc(s.error) + "</p>" : "");
   footEl.innerHTML =
-    '<div class="tot"><span>Subtotal</span><span>' + esc(c.subtotal) + "</span></div>" +
+    '<div class="cart-tot"><span>Subtotal</span><span>' + esc(c.subtotal) + "</span></div>" +
     '<p class="note">Shipping' + (c.pricesIncludeTax || (c.taxes && c.taxes.length) ? "" : " and taxes") + " calculated at checkout.</p>" +
     '<button class="btn btn-primary" type="button" data-checkout' + dis + ">Checkout</button>";
 });

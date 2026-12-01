@@ -1,5 +1,5 @@
 import { createProductDetailStore } from "/js/wix/product-detail-store.js";
-import { esc } from "/js/site.js";
+import { esc } from "/js/site.js?v=1796118179";
 
 var root = document.getElementById("pd");
 var slug = new URLSearchParams(location.search).get("slug") || "";

@@ -1,7 +1,7 @@
 import { createShopStore, SORTS } from "/js/wix/shop-store.js";
 import { fetchCategoryBySlug } from "/js/wix/catalog.js";
 import { addLine, subscribeCart, getCartState } from "/js/wix/cart-store.js";
-import { esc } from "/js/site.js";
+import { esc } from "/js/site.js?v=1796118179";
 
 var grid = document.getElementById("grid");
 var chips = document.getElementById("cats");
